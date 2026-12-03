@@ -1,0 +1,10 @@
+Id: RecompLauncher_Library_677ddeaa
+Name: RecompLauncher
+Author: RecompLauncher contributors
+Version: 0.1.0
+Module: RecompLauncherLibrary.dll
+Type: GameLibrary
+Icon: icon.png
+Links:
+  - Name: RecompLauncher
+    Url: https://github.com/elripalda/RecompLauncher
