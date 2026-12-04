@@ -1,6 +1,12 @@
 # RecompLauncher for Playnite
 
-A Playnite library add-on that lists the recomps installed in [RecompLauncher](https://github.com/elripalda/RecompLauncher) and plays them through it. For [RecompLauncher#1023](https://github.com/elripalda/RecompLauncher/issues/1023).
+A Playnite library add-on that lists the recomps installed in [RecompLauncher](https://github.com/elripalda/RecompLauncher) and plays them through it. For [RecompLauncher#1023](https://github.com/elripalda/RecompLauncher/issues/1023). Not made by RecompLauncher's developer.
+
+## Install
+
+Download the `.pext` file from [Releases](https://github.com/vVKamiVv/RecompLauncher-Playnite/releases) and open it, or drag it onto Playnite. Then update your library (Update Game Library → RecompLauncher).
+
+It isn't in Playnite's add-on browser yet: Playnite has paused new add-ons until its new add-on portal opens.
 
 ## What it does
 
@@ -27,6 +33,12 @@ dotnet build src -c Release
 dotnet test tests
 ```
 
-Copy `src/bin/Release/` (`RecompLauncherLibrary.dll`, `extension.yaml`, `icon.png`) to `Playnite/Extensions/RecompLauncher_Library/`, or pack it with Playnite's Toolbox (`Toolbox.exe pack`).
+Pack it with Playnite's Toolbox, which comes with Playnite:
+
+```
+Toolbox.exe pack src/bin/Release <output folder>
+```
+
+A release uploads that `.pext` and adds its version to `installer.yaml`, the file Playnite's add-on browser reads for updates.
 
 Debug builds read `RL_TEST_DATA` (a stand-in data folder) and `RL_TEST_EXE` (a stand-in launcher), so trying it never touches a real library or starts the real launcher.

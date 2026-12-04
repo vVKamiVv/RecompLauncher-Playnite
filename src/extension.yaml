@@ -1,10 +1,12 @@
-Id: RecompLauncher_Library_677ddeaa
+Id: RecompLauncherLibrary_677ddeaa-117c-4158-aa28-da8cda108795
 Name: RecompLauncher
-Author: RecompLauncher contributors
+Author: vVKamiVv
 Version: 0.1.0
 Module: RecompLauncherLibrary.dll
 Type: GameLibrary
 Icon: icon.png
 Links:
+  - Name: Source
+    Url: https://github.com/vVKamiVv/RecompLauncher-Playnite
   - Name: RecompLauncher
     Url: https://github.com/elripalda/RecompLauncher
