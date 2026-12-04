@@ -90,6 +90,28 @@ public class ReadTests : IDisposable
     }
 
     [Fact]
+    public void PickedPortableLauncherWins()
+    {
+        var exe = Path.Combine(dir, "recomplauncher.exe");
+        File.WriteAllText(exe, "");
+
+        Assert.Equal(exe, RecompLauncher.FindExe(exe));
+    }
+
+    [Fact]
+    public void PickedLauncherThatIsGoneIsIgnored()
+    {
+        Assert.NotEqual(Path.Combine(dir, "gone.exe"), RecompLauncher.FindExe(Path.Combine(dir, "gone.exe")));
+    }
+
+    [Fact]
+    public void PageOfOneGameIsItsRecomps()
+    {
+        Assert.Equal("\"recomplauncher://game/cogbox\"", RecompLauncher.PageArgs("cogbox--gow2"));
+        Assert.Equal("\"recomplauncher://game/zelda64recomp\"", RecompLauncher.PageArgs("zelda64recomp"));
+    }
+
+    [Fact]
     public void PlayArgsMatchTheLaunchersOwn()
     {
         Assert.Equal("--play \"cogbox--gow2\"", RecompLauncher.PlayArgs("cogbox--gow2"));

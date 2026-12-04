@@ -1,5 +1,12 @@
 AddonId: RecompLauncherLibrary_677ddeaa-117c-4158-aa28-da8cda108795
 Packages:
+  - Version: 0.2.0
+    RequiredApiVersion: 6.19.0
+    ReleaseDate: 2026-12-04
+    PackageUrl: https://github.com/vVKamiVv/RecompLauncher-Playnite/releases/download/v0.2.0/RecompLauncherLibrary_677ddeaa-117c-4158-aa28-da8cda108795_0_2_0.pext
+    Changelog:
+      - Install and Uninstall open the game in RecompLauncher, and Playnite follows when it's done.
+      - Works with a portable RecompLauncher, picked in the add-on's settings.
   - Version: 0.1.0
     RequiredApiVersion: 6.19.0
     ReleaseDate: 2026-12-04

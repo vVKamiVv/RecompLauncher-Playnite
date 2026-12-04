@@ -37,8 +37,8 @@ namespace RecompLauncherLibrary
 
     public static class RecompLauncher
     {
-        /// <summary>RecompLauncher's program, from its installer's uninstall entry. Null when it isn't installed.</summary>
-        public static string FindExe()
+        /// <summary>RecompLauncher's program: the one the player picked (a portable copy), else the installed one. Null when there's neither.</summary>
+        public static string FindExe(string chosen)
         {
 #if DEBUG
             // Test builds only: a stand-in launcher, so trying the add-on never starts the real one.
@@ -46,6 +46,8 @@ namespace RecompLauncherLibrary
             if (!string.IsNullOrEmpty(forced))
                 return forced;
 #endif
+            if (!string.IsNullOrEmpty(chosen) && File.Exists(chosen))
+                return chosen;
             foreach (var root in new[] { Registry.CurrentUser, Registry.LocalMachine })
             {
                 using (var key = root.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\RecompLauncher"))
@@ -77,6 +79,17 @@ namespace RecompLauncherLibrary
 
         /// <summary>The ids Play takes as the launcher's own --play.</summary>
         public static string PlayArgs(string id) => "--play \"" + id + "\"";
+
+        /// <summary>A game link, which opens that recomp's page in the launcher (link_game in lib.rs), started or already running.</summary>
+        public static string PageArgs(string id) => "\"recomplauncher://game/" + RecompOf(id) + "\"";
+
+        /// <summary>The recomp a game belongs to: the page is the recomp's, not one of its games'.</summary>
+        // shortcut: a recomp id that has "--" in it would be cut, as games::split cuts it; none in the catalog do.
+        public static string RecompOf(string id)
+        {
+            var cut = id.LastIndexOf("--", StringComparison.Ordinal);
+            return cut > 0 ? id.Substring(0, cut) : id;
+        }
 
         /// <summary>The installed games. Null when library.json can't be read, so nothing is marked uninstalled by mistake.</summary>
         public static List<Entry> Read(string dataDir)

@@ -15,14 +15,10 @@ It isn't in Playnite's add-on browser yet: Playnite has paused new add-ons until
 - Takes cover, background, icon and description from RecompLauncher's catalog copy (`cache/pc-catalog.json`), and the player's own pictures over them.
 - Brings over RecompLauncher's play time and last played the first time a game is added.
 - A recomp uninstalled in RecompLauncher shows as not installed in Playnite at the next library update.
+- Install and Uninstall in Playnite open the game's page in RecompLauncher, where you press Install or Uninstall. Playnite follows once RecompLauncher has done it. Close RecompLauncher without installing and Playnite stops waiting. Playnite can't call off an uninstall, so it waits until you uninstall or close Playnite.
+- A portable RecompLauncher: pick its `recomplauncher.exe` in the add-on's settings (Add-ons → Extension settings → Libraries → RecompLauncher). Its games and data come from the `data` folder beside it.
 
-It only reads RecompLauncher's files (`library.json` and the catalog copy) and never writes them.
-
-## Not done yet
-
-- Install and Uninstall from Playnite (open the game in RecompLauncher instead).
-- A portable RecompLauncher that isn't in Windows' installed programs isn't found.
-- Windows only, like Playnite.
+It only reads RecompLauncher's files (`library.json` and the catalog copy) and never writes them. Windows only, like Playnite.
 
 ## Build
 

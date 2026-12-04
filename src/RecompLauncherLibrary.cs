@@ -15,28 +15,72 @@ namespace RecompLauncherLibrary
         public override string Name => "RecompLauncher";
         public override string LibraryIcon { get; } = Path.Combine(Path.GetDirectoryName(typeof(RecompLauncherLibrary).Assembly.Location), "icon.png");
 
+        public Settings Saved;
+        SettingsModel settingsModel;
+
         public RecompLauncherLibrary(IPlayniteAPI api) : base(api)
         {
-            Properties = new LibraryPluginProperties { HasSettings = false };
+            Properties = new LibraryPluginProperties { HasSettings = true };
+            Saved = LoadPluginSettings<Settings>() ?? new Settings();
+        }
+
+        public override ISettings GetSettings(bool firstRunSettings) => settingsModel = new SettingsModel(this);
+
+        public override System.Windows.Controls.UserControl GetSettingsView(bool firstRunView) => (settingsModel ?? new SettingsModel(this)).View();
+
+        public string Exe() => RecompLauncher.FindExe(Saved.LauncherPath);
+
+        public List<Entry> Entries() => RecompLauncher.Read(RecompLauncher.DataDir(Exe()));
+
+        public void NotFound()
+        {
+            PlayniteApi.Dialogs.ShowErrorMessage("RecompLauncher wasn't found. Install it, or pick a portable copy in this add-on's settings.", "RecompLauncher");
         }
 
         public override IEnumerable<GameMetadata> GetGames(LibraryGetGamesArgs args)
         {
-            var entries = RecompLauncher.Read(RecompLauncher.DataDir(RecompLauncher.FindExe()));
+            var entries = Entries();
             if (entries == null)
                 return Enumerable.Empty<GameMetadata>();
-            MarkRemoved(entries);
+            Sync(entries, null);
             return entries.Select(ToMetadata).ToList();
+        }
+
+        // Checked before Playnite starts the action: an uninstall can't be called off once it has.
+        public override IEnumerable<InstallController> GetInstallActions(GetInstallActionsArgs args)
+        {
+            if (args.Game.PluginId != Id)
+                yield break;
+            var exe = Exe();
+            if (exe == null)
+            {
+                NotFound();
+                yield break;
+            }
+            yield return new InstallInLauncher(args.Game, this, exe);
+        }
+
+        public override IEnumerable<UninstallController> GetUninstallActions(GetUninstallActionsArgs args)
+        {
+            if (args.Game.PluginId != Id)
+                yield break;
+            var exe = Exe();
+            if (exe == null)
+            {
+                NotFound();
+                yield break;
+            }
+            yield return new UninstallInLauncher(args.Game, this, exe);
         }
 
         public override IEnumerable<PlayController> GetPlayActions(GetPlayActionsArgs args)
         {
             if (args.Game.PluginId != Id)
                 yield break;
-            var exe = RecompLauncher.FindExe();
+            var exe = Exe();
             if (exe == null)
             {
-                PlayniteApi.Dialogs.ShowErrorMessage("RecompLauncher isn't installed.", "RecompLauncher");
+                NotFound();
                 yield break;
             }
             // --play stays open until the game closes (wait_for_play in lib.rs) while a second copy
@@ -73,16 +117,24 @@ namespace RecompLauncherLibrary
 
         static MetadataFile Picture(string pathOrUrl) => string.IsNullOrEmpty(pathOrUrl) ? null : new MetadataFile(pathOrUrl);
 
-        /// <summary>Games uninstalled in RecompLauncher since the last update show as not installed.</summary>
-        void MarkRemoved(List<Entry> entries)
+        /// <summary>
+        /// Playnite's games show what RecompLauncher has installed: a game uninstalled there (or its
+        /// recomp's other games, installed or uninstalled together) follows without a library update.
+        /// `skip` is the game an install or uninstall just reported itself.
+        /// </summary>
+        public void Sync(List<Entry> entries, string skip)
         {
-            var ids = new HashSet<string>(entries.Select(e => e.Id));
-            var gone = PlayniteApi.Database.Games.Where(g => g.PluginId == Id && g.IsInstalled && !ids.Contains(g.GameId)).ToList();
+            var here = entries.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+            var changed = PlayniteApi.Database.Games
+                .Where(g => g.PluginId == Id && g.GameId != skip && !g.IsInstalling && !g.IsUninstalling && g.IsInstalled != here.ContainsKey(g.GameId))
+                .ToList();
             using (PlayniteApi.Database.BufferedUpdate())
             {
-                foreach (var g in gone)
+                foreach (var g in changed)
                 {
-                    g.IsInstalled = false;
+                    g.IsInstalled = here.TryGetValue(g.GameId, out var e);
+                    if (e != null)
+                        g.InstallDirectory = e.Folder;
                     PlayniteApi.Database.Games.Update(g);
                 }
             }
