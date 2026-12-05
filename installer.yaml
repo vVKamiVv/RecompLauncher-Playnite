@@ -5,8 +5,8 @@ Packages:
     ReleaseDate: 2026-12-05
     PackageUrl: https://github.com/vVKamiVv/RecompLauncher-Playnite/releases/download/v0.4.0/RecompLauncherLibrary_677ddeaa-117c-4158-aa28-da8cda108795_0_4_0.pext
     Changelog:
-      - Optional, in the add-on's settings: add games saved in RecompLauncher, as not installed.
-      - Optional: name games after the original game, such as Majora's Mask rather than 2 Ship 2 Harkinian.
+      - "Optional, in the add-on's settings: add games saved in RecompLauncher, as not installed."
+      - "Optional: name games after the original game, such as Majora's Mask rather than 2 Ship 2 Harkinian."
   - Version: 0.3.0
     RequiredApiVersion: 6.14.0
     ReleaseDate: 2026-12-05
