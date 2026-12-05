@@ -23,6 +23,8 @@ It isn't in Playnite's add-on browser yet: Playnite has paused new add-ons until
 - A portable RecompLauncher: pick its `recomplauncher.exe` in the add-on's settings (Add-ons → Extension settings → Libraries → RecompLauncher). Its games and data come from the `data` folder beside it.
 - Optional, in the same settings: add the games saved in RecompLauncher (Add to Library) as not installed, and name games after the original game ("The Legend of Zelda: Majora's Mask" rather than "2 Ship 2 Harkinian"). Names change for games added from then on; Download Metadata renames the others.
 
+Thanks to [umbertomarotta](https://github.com/umbertomarotta), whose own RecompLauncher add-on gave the ideas for the game details and links, logos, Download Metadata, the 3rd Party Clients entry, saved games and original names. No code was copied: these were written fresh here.
+
 It only reads RecompLauncher's files (`library.json` and the catalog copy) and never writes them. Windows only, like Playnite.
 
 ## Build
