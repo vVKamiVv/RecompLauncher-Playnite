@@ -44,7 +44,7 @@ namespace RecompLauncherLibrary
                 while (!stop.Token.WaitHandle.WaitOne(2000))
                 {
                     var entries = plugin.Entries();
-                    var mine = entries?.FirstOrDefault(e => e.Id == Game.GameId);
+                    var mine = entries?.FirstOrDefault(e => e.Id == Game.GameId && e.Installed);
                     if (mine != null)
                     {
                         InvokeOnInstalled(new GameInstalledEventArgs(new GameInstallationData { InstallDirectory = mine.Folder }));
@@ -91,7 +91,7 @@ namespace RecompLauncherLibrary
                 while (!stop.Token.WaitHandle.WaitOne(2000))
                 {
                     var entries = plugin.Entries();
-                    if (entries == null || entries.Any(e => e.Id == Game.GameId))
+                    if (entries == null || entries.Any(e => e.Id == Game.GameId && e.Installed))
                         continue;
                     InvokeOnUninstalled(new GameUninstalledEventArgs());
                     // The rest of the recomp's games went with it.

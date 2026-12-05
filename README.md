@@ -21,6 +21,7 @@ It isn't in Playnite's add-on browser yet: Playnite has paused new add-ons until
 - A recomp uninstalled in RecompLauncher shows as not installed in Playnite at the next library update.
 - Install and Uninstall in Playnite open the game's page in RecompLauncher, where you press Install or Uninstall. Playnite follows once RecompLauncher has done it. Close RecompLauncher without installing and Playnite stops waiting. Playnite can't call off an uninstall, so it waits until you uninstall or close Playnite.
 - A portable RecompLauncher: pick its `recomplauncher.exe` in the add-on's settings (Add-ons → Extension settings → Libraries → RecompLauncher). Its games and data come from the `data` folder beside it.
+- Optional, in the same settings: add the games saved in RecompLauncher (Add to Library) as not installed, and name games after the original game ("The Legend of Zelda: Majora's Mask" rather than "2 Ship 2 Harkinian"). Names change for games added from then on; Download Metadata renames the others.
 
 It only reads RecompLauncher's files (`library.json` and the catalog copy) and never writes them. Windows only, like Playnite.
 

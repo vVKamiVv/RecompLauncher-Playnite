@@ -125,6 +125,42 @@ public class ReadTests : IDisposable
     }
 
     [Fact]
+    public void SavedGamesComeAfterInstalledOnesAsNotInstalled()
+    {
+        Write("library.json", "{'installed':{'z':{'id':'z','name':'Z','path':'C:\\\\z'}},'settings':{'ui':{'saved':{'z':1,'soh':2,'athelas':3,'gone':4}}}}");
+        Write("cache/pc-catalog.json", "{'apps':[{'id':'z'},{'id':'soh','name':'Ship of Harkinian','cover':'https://example.com/c.jpg'},{'id':'athelas','name':'Athelas','games':[{'id':'fotr','name':'Fellowship'},{'id':'ttt','name':'Two Towers'}]}]}");
+
+        var games = RecompLauncher.Read(dir);
+        Assert.Equal(new[] { "z", "soh", "athelas--fotr", "athelas--ttt" }, games.Select(g => g.Id));
+        Assert.Equal(new[] { true, false, false, false }, games.Select(g => g.Installed));
+        Assert.Equal("Ship of Harkinian", games[1].Name);
+        Assert.Null(games[1].Folder);
+        Assert.Equal("https://example.com/c.jpg", games[1].Cover);
+    }
+
+    [Fact]
+    public void SavedGamesWithoutAnInstalledOneStillList()
+    {
+        Write("library.json", "{'settings':{'ui':{'saved':{'soh':2}}}}");
+        Write("cache/pc-catalog.json", "{'apps':[{'id':'soh','name':'Ship of Harkinian'}]}");
+
+        Assert.False(Assert.Single(RecompLauncher.Read(dir)).Installed);
+    }
+
+    [Fact]
+    public void OriginalNameComesFromTheCatalog()
+    {
+        Write("library.json", "{'installed':{'soh':{'id':'soh','name':'Ship of Harkinian','path':'C:\\\\s'},'athelas':{'id':'athelas','name':'Athelas','path':'C:\\\\a'},'mine':{'id':'mine','name':'Mine','path':'C:\\\\m'}}}");
+        Write("cache/pc-catalog.json", "{'apps':[{'id':'soh','about':{'name':'The Legend of Zelda: Ocarina of Time'}},{'id':'athelas','games':[{'id':'fotr','name':'Fellowship','about':{'name':'The Lord of the Rings: The Fellowship of the Ring'}},{'id':'ttt','name':'Two Towers'}]}]}");
+
+        var games = RecompLauncher.Read(dir).ToDictionary(g => g.Id, g => g.Original);
+        Assert.Equal("The Legend of Zelda: Ocarina of Time", games["soh"]);
+        Assert.Equal("The Lord of the Rings: The Fellowship of the Ring", games["athelas--fotr"]);
+        Assert.Equal("Two Towers", games["athelas--ttt"]);
+        Assert.Null(games["mine"]);
+    }
+
+    [Fact]
     public void CompaniesSplitOnCommas()
     {
         Assert.Equal(new[] { "Nintendo", "Gradiente" }, RecompLauncher.Companies("Nintendo, Gradiente"));

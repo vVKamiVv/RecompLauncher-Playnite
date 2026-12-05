@@ -54,7 +54,7 @@ namespace RecompLauncherLibrary
             if (entries == null)
                 return Enumerable.Empty<GameMetadata>();
             Sync(entries, null);
-            return entries.Select(ToMetadata).ToList();
+            return entries.Where(e => e.Installed || Saved.ImportSaved).Select(ToMetadata).ToList();
         }
 
         // Checked before Playnite starts the action: an uninstall can't be called off once it has.
@@ -126,11 +126,11 @@ namespace RecompLauncherLibrary
                 ReleaseDate = released,
                 Links = links,
                 GameId = e.Id,
-                Name = e.Name,
+                Name = Saved.OriginalNames && !string.IsNullOrEmpty(e.Original) ? e.Original : e.Name,
                 Source = new MetadataNameProperty("RecompLauncher"),
                 Platforms = new HashSet<MetadataProperty> { new MetadataSpecProperty("pc_windows") },
                 InstallDirectory = e.Folder,
-                IsInstalled = true,
+                IsInstalled = e.Installed,
                 Playtime = (ulong)Math.Max(0, e.PlayedSecs),
                 LastActivity = e.LastPlayed > 0 ? DateTimeOffset.FromUnixTimeSeconds(e.LastPlayed).LocalDateTime : (DateTime?)null,
                 Description = e.Description,
@@ -155,7 +155,7 @@ namespace RecompLauncherLibrary
         /// </summary>
         public void Sync(List<Entry> entries, string skip)
         {
-            var here = entries.GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
+            var here = entries.Where(e => e.Installed).GroupBy(e => e.Id).ToDictionary(g => g.Key, g => g.First());
             var changed = PlayniteApi.Database.Games
                 .Where(g => g.PluginId == Id && g.GameId != skip && !g.IsInstalling && !g.IsUninstalling && g.IsInstalled != here.ContainsKey(g.GameId))
                 .ToList();

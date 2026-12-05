@@ -8,7 +8,7 @@ using Microsoft.Win32;
 namespace RecompLauncherLibrary
 {
     // The parts of RecompLauncher's files this add-on reads. Names match the JSON keys.
-    public class About { public string developer { get; set; } public string publisher { get; set; } public string released { get; set; } public string url { get; set; } }
+    public class About { public string name { get; set; } public string developer { get; set; } public string publisher { get; set; } public string released { get; set; } public string url { get; set; } }
     public class SubGame { public string id { get; set; } public string name { get; set; } public string cover { get; set; } public string hero { get; set; } public string icon { get; set; } public string logo { get; set; } public About about { get; set; } }
     public class Played { public long played_secs { get; set; } public long last_played { get; set; } }
     public class ReleaseFile { public List<SubGame> games { get; set; } }
@@ -26,10 +26,14 @@ namespace RecompLauncherLibrary
         public string icon_file { get; set; }
         public string logo_file { get; set; }
     }
-    public class LibraryFile { public Dictionary<string, Installed> installed { get; set; } }
+    /// <summary>The recomps saved to the library but not installed: id to when it was saved.</summary>
+    public class Ui { public Dictionary<string, long> saved { get; set; } }
+    public class LauncherSettings { public Ui ui { get; set; } }
+    public class LibraryFile { public Dictionary<string, Installed> installed { get; set; } public LauncherSettings settings { get; set; } }
     public class CatalogApp
     {
         public string id { get; set; }
+        public string name { get; set; }
         public string cover { get; set; }
         public string hero { get; set; }
         public string icon { get; set; }
@@ -45,6 +49,10 @@ namespace RecompLauncherLibrary
     public class Entry
     {
         public string Id, Name, Folder, Cover, Background, Icon, Logo, Description;
+        /// <summary>False for a recomp the player saved in RecompLauncher without installing it.</summary>
+        public bool Installed;
+        /// <summary>The original game's name, from the catalog ("The Legend of Zelda: Majora's Mask" for 2 Ship 2 Harkinian). Empty when unknown.</summary>
+        public string Original;
         public long PlayedSecs, LastPlayed;
         /// <summary>The original game's, from the catalog: companies as the catalog lists them, the date as yyyy-MM-dd.</summary>
         public string Developer, Publisher, Released;
@@ -108,27 +116,37 @@ namespace RecompLauncherLibrary
             return cut > 0 ? id.Substring(0, cut) : id;
         }
 
-        /// <summary>The installed games. Null when library.json can't be read, so nothing is marked uninstalled by mistake.</summary>
+        /// <summary>
+        /// The installed games, then the saved ones (Installed false). Null when library.json can't be
+        /// read, so nothing is marked uninstalled by mistake.
+        /// </summary>
         public static List<Entry> Read(string dataDir)
         {
             var lib = Load<LibraryFile>(Path.Combine(dataDir, "library.json"));
             if (lib == null)
                 return null;
             var entries = new List<Entry>();
-            if (lib.installed == null)
-                return entries;
+            var installed = lib.installed ?? new Dictionary<string, Installed>();
 
-            // The catalog is only for pictures and words: without it the games still list.
+            // The catalog is only for pictures and words: without it the installed games still list.
             var catalog = Load<Catalog>(Path.Combine(dataDir, "cache", "pc-catalog.json"));
             var apps = (catalog?.apps ?? new List<CatalogApp>()).Where(a => !string.IsNullOrEmpty(a.id)).GroupBy(a => a.id).ToDictionary(g => g.Key, g => g.First());
 
-            foreach (var g in lib.installed.Values)
+            // A saved recomp is known only by its id: the catalog gives the rest, so one it doesn't list is left out.
+            var saved = (lib.settings?.ui?.saved?.Keys ?? Enumerable.Empty<string>())
+                .Where(id => !installed.ContainsKey(id) && apps.ContainsKey(id))
+                .Select(id => new Installed { id = id, name = First(apps[id].name, id) });
+
+            foreach (var g in installed.Values.Concat(saved))
             {
                 apps.TryGetValue(g.id, out var app);
+                var here = installed.ContainsKey(g.id);
                 var recomp = new Entry
                 {
                     Id = g.id,
                     Name = g.name,
+                    Installed = here,
+                    Original = app?.about?.name,
                     Folder = g.path,
                     PlayedSecs = g.played_secs,
                     LastPlayed = g.last_played,
@@ -160,6 +178,8 @@ namespace RecompLauncherLibrary
                     {
                         Id = g.id + "--" + s.id,
                         Name = First(s.name, s.id),
+                        Installed = here,
+                        Original = First(s.about?.name, s.name),
                         Folder = g.path,
                         PlayedSecs = played?.played_secs ?? 0,
                         LastPlayed = played?.last_played ?? 0,

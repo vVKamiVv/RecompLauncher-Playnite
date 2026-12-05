@@ -46,7 +46,7 @@ namespace RecompLauncherLibrary
             this.plugin = plugin;
         }
 
-        // shortcut: only installed games are read, so an uninstalled one gets nothing; read the catalog by id if players ask for it.
+        // shortcut: only installed and saved games are read, so one that's neither gets nothing; read the catalog by id if players ask for it.
         public override GameMetadata GetMetadata(Game game)
         {
             var entry = plugin.Entries()?.FirstOrDefault(e => e.Id == game.GameId);
