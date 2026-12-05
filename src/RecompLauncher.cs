@@ -8,7 +8,8 @@ using Microsoft.Win32;
 namespace RecompLauncherLibrary
 {
     // The parts of RecompLauncher's files this add-on reads. Names match the JSON keys.
-    public class SubGame { public string id { get; set; } public string name { get; set; } public string cover { get; set; } public string hero { get; set; } public string icon { get; set; } }
+    public class About { public string developer { get; set; } public string publisher { get; set; } public string released { get; set; } public string url { get; set; } }
+    public class SubGame { public string id { get; set; } public string name { get; set; } public string cover { get; set; } public string hero { get; set; } public string icon { get; set; } public string logo { get; set; } public About about { get; set; } }
     public class Played { public long played_secs { get; set; } public long last_played { get; set; } }
     public class ReleaseFile { public List<SubGame> games { get; set; } }
     public class Installed
@@ -23,16 +24,32 @@ namespace RecompLauncherLibrary
         public string cover_file { get; set; }
         public string hero_file { get; set; }
         public string icon_file { get; set; }
+        public string logo_file { get; set; }
     }
     public class LibraryFile { public Dictionary<string, Installed> installed { get; set; } }
-    public class CatalogApp { public string id { get; set; } public string cover { get; set; } public string hero { get; set; } public string icon { get; set; } public string blurb { get; set; } public List<SubGame> games { get; set; } }
+    public class CatalogApp
+    {
+        public string id { get; set; }
+        public string cover { get; set; }
+        public string hero { get; set; }
+        public string icon { get; set; }
+        public string logo { get; set; }
+        public string blurb { get; set; }
+        public string repo { get; set; }
+        public About about { get; set; }
+        public List<SubGame> games { get; set; }
+    }
     public class Catalog { public List<CatalogApp> apps { get; set; } }
 
     /// <summary>One game for Playnite: a recomp, or one game of a recomp that carries several.</summary>
     public class Entry
     {
-        public string Id, Name, Folder, Cover, Background, Icon, Description;
+        public string Id, Name, Folder, Cover, Background, Icon, Logo, Description;
         public long PlayedSecs, LastPlayed;
+        /// <summary>The original game's, from the catalog: companies as the catalog lists them, the date as yyyy-MM-dd.</summary>
+        public string Developer, Publisher, Released;
+        /// <summary>Its page on recomplauncher.com, its project on GitHub, and the original game on IGDB. Empty when unknown.</summary>
+        public string Website, GitHub, Igdb;
     }
 
     public static class RecompLauncher
@@ -118,7 +135,15 @@ namespace RecompLauncherLibrary
                     Cover = First(g.cover_file, app?.cover),
                     Background = First(g.hero_file, app?.hero),
                     Icon = First(g.icon_file, app?.icon),
+                    Logo = First(g.logo_file, app?.logo),
                     Description = app?.blurb,
+                    Developer = app?.about?.developer,
+                    Publisher = app?.about?.publisher,
+                    Released = app?.about?.released,
+                    // Only a catalog recomp has a page; the player's own folders don't.
+                    Website = app == null ? null : "https://recomplauncher.com/game/" + g.id,
+                    GitHub = string.IsNullOrEmpty(app?.repo) ? null : "https://github.com/" + app.repo.Trim('/'),
+                    Igdb = app?.about?.url,
                 };
                 // As games::of: the developer's own list wins, and fewer than two games is just the recomp.
                 var subs = (g.release_file?.games?.Count ?? 0) >= 2 ? g.release_file.games : app?.games;
@@ -141,7 +166,15 @@ namespace RecompLauncherLibrary
                         Cover = First(s.cover, recomp.Cover),
                         Background = First(s.hero, recomp.Background),
                         Icon = First(s.icon, recomp.Icon),
+                        Logo = First(s.logo, recomp.Logo),
                         Description = recomp.Description,
+                        // Each game of a series is its own original game.
+                        Developer = s.about != null ? s.about.developer : recomp.Developer,
+                        Publisher = s.about != null ? s.about.publisher : recomp.Publisher,
+                        Released = s.about != null ? s.about.released : recomp.Released,
+                        Website = recomp.Website,
+                        GitHub = recomp.GitHub,
+                        Igdb = s.about != null ? s.about.url : recomp.Igdb,
                     });
                 }
             }
@@ -150,18 +183,56 @@ namespace RecompLauncherLibrary
 
         static string First(params string[] values) => values.FirstOrDefault(v => !string.IsNullOrEmpty(v));
 
+        static readonly string[] CompanyEnds = { "inc", "inc.", "ltd", "ltd.", "llc", "co", "co.", "corp", "corp.", "s.a.", "gmbh", "plc" };
+
+        /// <summary>
+        /// The companies in a catalog list ("Nintendo, Gradiente"). A comma inside a name, as in
+        /// "MicroProse Software, Inc.", keeps that part with the name before it.
+        /// </summary>
+        public static List<string> Companies(string list)
+        {
+            var names = new List<string>();
+            foreach (var part in (list ?? "").Split(','))
+            {
+                var name = part.Trim();
+                if (name.Length == 0)
+                    continue;
+                if (names.Count > 0 && CompanyEnds.Contains(name.ToLowerInvariant()))
+                    names[names.Count - 1] += ", " + name;
+                else
+                    names.Add(name);
+            }
+            return names;
+        }
+
         static T Load<T>(string file) where T : class
         {
-            try
+            // The launcher may be writing it as it's read: a short wait and another try get the whole file.
+            for (var attempt = 1; ; attempt++)
             {
-                // The launcher may be writing it: share it rather than lock it.
-                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                using (var reader = new StreamReader(stream))
-                    return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<T>(reader.ReadToEnd());
-            }
-            catch (Exception)
-            {
-                return null;
+                try
+                {
+                    // Shared rather than locked, so the launcher can keep writing it.
+                    using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    using (var reader = new StreamReader(stream))
+                        return new JavaScriptSerializer { MaxJsonLength = int.MaxValue }.Deserialize<T>(reader.ReadToEnd());
+                }
+                catch (FileNotFoundException)
+                {
+                    return null;
+                }
+                catch (DirectoryNotFoundException)
+                {
+                    return null;
+                }
+                catch (Exception) when (attempt < 3)
+                {
+                    System.Threading.Thread.Sleep(250);
+                }
+                catch (Exception)
+                {
+                    return null;
+                }
             }
         }
     }

@@ -1,5 +1,14 @@
 AddonId: RecompLauncherLibrary_677ddeaa-117c-4158-aa28-da8cda108795
 Packages:
+  - Version: 0.3.0
+    RequiredApiVersion: 6.14.0
+    ReleaseDate: 2026-12-05
+    PackageUrl: https://github.com/vVKamiVv/RecompLauncher-Playnite/releases/download/v0.3.0/RecompLauncherLibrary_677ddeaa-117c-4158-aa28-da8cda108795_0_3_0.pext
+    Changelog:
+      - Developer, publisher, release date and links for each game, and logos for themes.
+      - Download Metadata fills a game's details from RecompLauncher's catalog.
+      - RecompLauncher is in the 3rd Party Clients menu.
+      - Works with Playnite 10.45 and newer.
   - Version: 0.2.0
     RequiredApiVersion: 6.19.0
     ReleaseDate: 2026-12-04

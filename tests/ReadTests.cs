@@ -90,6 +90,60 @@ public class ReadTests : IDisposable
     }
 
     [Fact]
+    public void CatalogGivesTheOriginalGamesDetailsAndLinks()
+    {
+        Write("library.json", "{'installed':{'z':{'id':'z','name':'Z','path':'C:\\\\z'}}}");
+        Write("cache/pc-catalog.json", "{'apps':[{'id':'z','repo':'Zelda64Recomp/Zelda64Recomp','logo':'https://example.com/l.png','about':{'developer':'Nintendo EAD','publisher':'Nintendo, Gradiente','released':'2000-04-27','url':'https://www.igdb.com/games/mm','genres':['Adventure'],'igdb':1030}}]}");
+
+        var e = Assert.Single(RecompLauncher.Read(dir));
+        Assert.Equal("Nintendo, Gradiente", e.Publisher);
+        Assert.Equal("2000-04-27", e.Released);
+        Assert.Equal("https://recomplauncher.com/game/z", e.Website);
+        Assert.Equal("https://github.com/Zelda64Recomp/Zelda64Recomp", e.GitHub);
+        Assert.Equal("https://www.igdb.com/games/mm", e.Igdb);
+        Assert.Equal("https://example.com/l.png", e.Logo);
+    }
+
+    [Fact]
+    public void PlayersOwnFolderHasNoWebsitePage()
+    {
+        Write("library.json", "{'installed':{'local-x':{'id':'local-x','name':'X','path':'C:\\\\x'}}}");
+
+        Assert.Null(Assert.Single(RecompLauncher.Read(dir)).Website);
+    }
+
+    [Fact]
+    public void EachGameOfARecompHasItsOwnOriginal()
+    {
+        Write("library.json", "{'installed':{'s':{'id':'s','name':'S','path':'C:\\\\s'}}}");
+        Write("cache/pc-catalog.json", "{'apps':[{'id':'s','about':{'developer':'Series Dev'},'games':[{'id':'a','name':'A','about':{'developer':'Dev A','released':'1998-01-01'}},{'id':'b','name':'B'}]}]}");
+
+        var games = RecompLauncher.Read(dir);
+        Assert.Equal("Dev A", games[0].Developer);
+        Assert.Equal("1998-01-01", games[0].Released);
+        Assert.Equal("Series Dev", games[1].Developer);
+    }
+
+    [Fact]
+    public void CompaniesSplitOnCommas()
+    {
+        Assert.Equal(new[] { "Nintendo", "Gradiente" }, RecompLauncher.Companies("Nintendo, Gradiente"));
+    }
+
+    [Fact]
+    public void CompanyEndingsStayWithTheirName()
+    {
+        Assert.Equal(new[] { "MicroProse Software, Inc.", "2K Games" }, RecompLauncher.Companies("MicroProse Software, Inc., 2K Games"));
+        Assert.Equal(new[] { "Square Enix Co., Ltd." }, RecompLauncher.Companies("Square Enix Co., Ltd."));
+    }
+
+    [Fact]
+    public void NoCompaniesIsEmpty()
+    {
+        Assert.Empty(RecompLauncher.Companies(null));
+    }
+
+    [Fact]
     public void PickedPortableLauncherWins()
     {
         var exe = Path.Combine(dir, "recomplauncher.exe");

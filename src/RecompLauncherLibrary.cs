@@ -18,10 +18,21 @@ namespace RecompLauncherLibrary
         public Settings Saved;
         SettingsModel settingsModel;
 
+        /// <summary>RecompLauncher in Playnite's 3rd Party Clients menu.</summary>
+        public override LibraryClient Client { get; }
+
         public RecompLauncherLibrary(IPlayniteAPI api) : base(api)
         {
             Properties = new LibraryPluginProperties { HasSettings = true };
             Saved = LoadPluginSettings<Settings>() ?? new Settings();
+            Client = new LauncherClient(this);
+        }
+
+        public override LibraryMetadataProvider GetMetadataDownloader() => new CatalogMetadata(this);
+
+        public override void OnLibraryUpdated(Playnite.SDK.Events.OnLibraryUpdatedEventArgs args)
+        {
+            Logos.Fill(this);
         }
 
         public override ISettings GetSettings(bool firstRunSettings) => settingsModel = new SettingsModel(this);
@@ -96,10 +107,24 @@ namespace RecompLauncherLibrary
             };
         }
 
-        GameMetadata ToMetadata(Entry e)
+        public GameMetadata ToMetadata(Entry e)
         {
+            var links = new List<Link>();
+            if (!string.IsNullOrEmpty(e.Website))
+                links.Add(new Link("RecompLauncher", e.Website));
+            if (!string.IsNullOrEmpty(e.GitHub))
+                links.Add(new Link("GitHub", e.GitHub));
+            if (!string.IsNullOrEmpty(e.Igdb))
+                links.Add(new Link("IGDB", e.Igdb));
+            var released = DateTime.TryParseExact(e.Released ?? "", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day)
+                ? new ReleaseDate(day)
+                : (ReleaseDate?)null;
             return new GameMetadata
             {
+                Developers = Names(e.Developer),
+                Publishers = Names(e.Publisher),
+                ReleaseDate = released,
+                Links = links,
                 GameId = e.Id,
                 Name = e.Name,
                 Source = new MetadataNameProperty("RecompLauncher"),
@@ -116,6 +141,12 @@ namespace RecompLauncherLibrary
         }
 
         static MetadataFile Picture(string pathOrUrl) => string.IsNullOrEmpty(pathOrUrl) ? null : new MetadataFile(pathOrUrl);
+
+        static HashSet<MetadataProperty> Names(string list)
+        {
+            var names = RecompLauncher.Companies(list);
+            return names.Count == 0 ? null : new HashSet<MetadataProperty>(names.Select(n => (MetadataProperty)new MetadataNameProperty(n)));
+        }
 
         /// <summary>
         /// Playnite's games show what RecompLauncher has installed: a game uninstalled there (or its
